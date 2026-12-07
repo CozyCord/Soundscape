@@ -47,8 +47,11 @@ public class WorldEventHandlerMixin {
 
         boolean discEjected = true;
         var world = MinecraftClient.getInstance().world;
-        if (world != null && world.getBlockEntity(pos) instanceof JukeboxBlockEntity jukebox) {
-            discEjected = jukebox.getStack(0).isEmpty();
+        if (world != null) {
+            net.minecraft.block.BlockState state = world.getBlockState(pos);
+            if (state.getBlock() instanceof net.minecraft.block.JukeboxBlock && state.contains(net.minecraft.block.JukeboxBlock.HAS_RECORD)) {
+                discEjected = !state.get(net.minecraft.block.JukeboxBlock.HAS_RECORD);
+            }
         }
 
         if (!discEjected && JukeboxSoundManager.handleSongEnded(pos)) {

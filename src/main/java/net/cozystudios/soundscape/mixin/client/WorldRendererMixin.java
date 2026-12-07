@@ -2,6 +2,8 @@ package net.cozystudios.soundscape.mixin.client;
 
 import net.cozystudios.soundscape.jukebox.JukeboxSettingsProvider;
 import net.cozystudios.soundscape.sound.JukeboxSoundManager;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.JukeboxBlock;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.block.entity.JukeboxBlockEntity;
 import net.minecraft.client.render.WorldRenderer;
@@ -60,8 +62,11 @@ public class WorldRendererMixin {
         ci.cancel();
 
         boolean discEjected = true;
-        if (world != null && world.getBlockEntity(pos) instanceof JukeboxBlockEntity jukebox) {
-            discEjected = jukebox.getStack(0).isEmpty();
+        if (world != null) {
+            BlockState state = world.getBlockState(pos);
+            if (state.getBlock() instanceof JukeboxBlock && state.contains(JukeboxBlock.HAS_RECORD)) {
+                discEjected = !state.get(JukeboxBlock.HAS_RECORD);
+            }
         }
 
         if (!discEjected && JukeboxSoundManager.handleSongEnded(pos)) {
@@ -78,8 +83,11 @@ public class WorldRendererMixin {
 
             if (data == 0) {
                 boolean discEjected = true;
-                if (world != null && world.getBlockEntity(pos) instanceof JukeboxBlockEntity jukebox) {
-                    discEjected = jukebox.getStack().isEmpty();
+                if (world != null) {
+                    BlockState state = world.getBlockState(pos);
+                    if (state.getBlock() instanceof JukeboxBlock && state.contains(JukeboxBlock.HAS_RECORD)) {
+                        discEjected = !state.get(JukeboxBlock.HAS_RECORD);
+                    }
                 }
                 if (!discEjected && JukeboxSoundManager.handleSongEnded(pos)) {
                     return;
@@ -111,8 +119,11 @@ public class WorldRendererMixin {
             ci.cancel();
 
             boolean discEjected = true;
-            if (world != null && world.getBlockEntity(pos) instanceof JukeboxBlockEntity jukebox) {
-                discEjected = jukebox.getStack().isEmpty();
+            if (world != null) {
+                BlockState state = world.getBlockState(pos);
+                if (state.getBlock() instanceof JukeboxBlock && state.contains(JukeboxBlock.HAS_RECORD)) {
+                    discEjected = !state.get(JukeboxBlock.HAS_RECORD);
+                }
             }
             if (!discEjected && JukeboxSoundManager.handleSongEnded(pos)) {
                 return;
