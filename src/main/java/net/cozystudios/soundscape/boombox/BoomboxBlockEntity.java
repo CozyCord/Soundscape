@@ -62,6 +62,8 @@ public class BoomboxBlockEntity extends BlockEntity {
     public static final byte ACTION_SKIP_BWD = 9;
     public static final byte ACTION_SET_RANGE = 10;
 
+    public static final int STATE_REPLAY_IF_FINISHED = 14;
+
     private static final Pattern YOUTUBE_PATTERN = Pattern.compile(
             "^(https?://)?(www\\.)?(youtube\\.com/(watch\\?v=[\\w-]{11}|shorts/[\\w-]{11}|playlist\\?list=[\\w-]+)|youtu\\.be/[\\w-]{11}).*$"
     );
@@ -151,6 +153,23 @@ public class BoomboxBlockEntity extends BlockEntity {
         broadcastToNearby();
     }
 
+    public void setRedstonePowered(boolean powered) {
+        if (powered) {
+            if (this.url.isEmpty()) return;
+            if (this.state == BoomboxState.PLAYING) {
+                broadcastToNearbyWithOverrideState(STATE_REPLAY_IF_FINISHED);
+                return;
+            }
+            this.state = BoomboxState.PLAYING;
+            this.errorMessage = "";
+        } else {
+            if (this.state != BoomboxState.PLAYING) return;
+            this.state = BoomboxState.PAUSED;
+        }
+        setChanged();
+        broadcastToNearby();
+    }
+
     private boolean isValidYouTubeUrl(String url) {
         return url != null && YOUTUBE_PATTERN.matcher(url).matches();
     }
@@ -167,7 +186,7 @@ public class BoomboxBlockEntity extends BlockEntity {
         net.cozystudios.soundscape.network.SoundscapeNetworking.BoomboxStateSyncPayload payload =
                 new net.cozystudios.soundscape.network.SoundscapeNetworking.BoomboxStateSyncPayload(
                         worldPosition, url, state.id, volume, loop ? 1 : 0, errorMessage, trackPositionMs, trackIndex, range);
-        int syncRange = this.range + 16;
+        int syncRange = this.range * 3 + 16;
         int syncRangeSquared = syncRange * syncRange;
         for (ServerPlayer nearbyPlayer : serverWorld.players()) {
             if (nearbyPlayer.distanceToSqr(worldPosition.getX(), worldPosition.getY(), worldPosition.getZ()) < syncRangeSquared) {
@@ -181,7 +200,7 @@ public class BoomboxBlockEntity extends BlockEntity {
         net.cozystudios.soundscape.network.SoundscapeNetworking.BoomboxStateSyncPayload payload =
                 new net.cozystudios.soundscape.network.SoundscapeNetworking.BoomboxStateSyncPayload(
                         worldPosition, url, overrideState, volume, loop ? 1 : 0, errorMessage, trackPositionMs, trackIndex, range);
-        int syncRange = this.range + 16;
+        int syncRange = this.range * 3 + 16;
         int syncRangeSquared = syncRange * syncRange;
         for (ServerPlayer nearbyPlayer : serverWorld.players()) {
             if (nearbyPlayer.distanceToSqr(worldPosition.getX(), worldPosition.getY(), worldPosition.getZ()) < syncRangeSquared) {

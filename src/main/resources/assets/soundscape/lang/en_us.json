@@ -133,5 +133,9 @@
   "soundscape.category.industrial": "Industrial",
   "soundscape.category.interior": "Interior",
   "soundscape.category.outdoor": "Outdoor",
-  "entity.minecraft.villager.soundscape.sound_engineer": "Sound Engineer"
+  "entity.minecraft.villager.soundscape.sound_engineer": "Sound Engineer",
+  "text.autoconfig.soundscape.title": "Soundscape",
+  "text.autoconfig.soundscape.category.jukebox": "Jukebox",
+  "text.autoconfig.soundscape.option.jukeboxConfig.customModel": "Custom Jukebox Model",
+  "text.autoconfig.soundscape.option.jukeboxConfig.customModel.@Tooltip": "ON: the tall Soundscape jukebox.\nOFF: the normal Minecraft jukebox.\nOnly changes it for you, not other players."
 }

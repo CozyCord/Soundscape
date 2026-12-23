@@ -19,7 +19,9 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -29,6 +31,8 @@ import org.jetbrains.annotations.Nullable;
 public class BoomboxBlock extends BaseEntityBlock {
 
     public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
+
+    public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
 
     private static final VoxelShape SHAPE_NS = Shapes.or(
             Block.box(-6, 0, 0, 22, 15, 16),
@@ -48,17 +52,19 @@ public class BoomboxBlock extends BaseEntityBlock {
 
     public BoomboxBlock(Properties settings) {
         super(settings);
-        registerDefaultState(getStateDefinition().any().setValue(FACING, Direction.NORTH));
+        registerDefaultState(getStateDefinition().any().setValue(FACING, Direction.NORTH).setValue(POWERED, false));
     }
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext ctx) {
-        return defaultBlockState().setValue(FACING, ctx.getHorizontalDirection());
+        return defaultBlockState()
+                .setValue(FACING, ctx.getHorizontalDirection())
+                .setValue(POWERED, ctx.getLevel().hasNeighborSignal(ctx.getClickedPos()));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING);
+        builder.add(FACING, POWERED);
     }
 
     @Override
@@ -69,6 +75,20 @@ public class BoomboxBlock extends BaseEntityBlock {
     @Override
     protected BlockState mirror(BlockState state, Mirror mirror) {
         return state.rotate(mirror.getRotation(state.getValue(FACING)));
+    }
+
+    @Override
+    protected void neighborChanged(BlockState state, Level world, BlockPos pos, Block sourceBlock,
+                                   @Nullable Orientation orientation, boolean notify) {
+        if (world.isClientSide()) return;
+
+        boolean powered = world.hasNeighborSignal(pos);
+        if (powered == state.getValue(POWERED)) return;
+
+        world.setBlock(pos, state.setValue(POWERED, powered), Block.UPDATE_CLIENTS);
+        if (world.getBlockEntity(pos) instanceof BoomboxBlockEntity boombox) {
+            boombox.setRedstonePowered(powered);
+        }
     }
 
     @Nullable

@@ -2,11 +2,13 @@ package net.cozystudios.soundscape.network;
 
 import net.cozystudios.soundscape.Soundscape;
 import net.cozystudios.soundscape.SoundscapeId;
+import net.cozystudios.soundscape.jukebox.JukeboxModel;
 import net.cozystudios.soundscape.jukebox.JukeboxSettings;
 import net.cozystudios.soundscape.jukebox.JukeboxSettingsProvider;
 import net.cozystudios.soundscape.jukebox.PlaybackMode;
 import net.cozystudios.soundscape.jukebox.ShuffleQueue;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -160,6 +162,19 @@ public class SoundscapeNetworking {
         }
     }
 
+    public record JukeboxModelPayload(int custom) implements CustomPacketPayload {
+        public static final Type<JukeboxModelPayload> ID = new Type<>(SoundscapeId.of("jukebox_model"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, JukeboxModelPayload> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, JukeboxModelPayload::custom,
+                JukeboxModelPayload::new
+        );
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return ID;
+        }
+    }
+
     public record BoomboxActionPayload(BlockPos pos, int action, String url, float volume, long positionMs) implements CustomPacketPayload {
         public static final Type<BoomboxActionPayload> ID = new Type<>(SoundscapeId.of("boombox_action"));
         public static final StreamCodec<RegistryFriendlyByteBuf, BoomboxActionPayload> CODEC = StreamCodec.of(
@@ -239,6 +254,8 @@ public class SoundscapeNetworking {
     }
 
     public static void registerServer() {
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> JukeboxModel.clearPlayer(handler.player.getUUID()));
+
         PayloadTypeRegistry.serverboundPlay().register(JukeboxSettingsPayload.ID, JukeboxSettingsPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(JukeboxPlaybackPayload.ID, JukeboxPlaybackPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(JukeboxWasPlayingPayload.ID, JukeboxWasPlayingPayload.CODEC);
@@ -294,6 +311,10 @@ public class SoundscapeNetworking {
                 handleParticles(server, player, payload.pos(), payload.showParticlesBool());
             });
         });
+
+        PayloadTypeRegistry.serverboundPlay().register(JukeboxModelPayload.ID, JukeboxModelPayload.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(JukeboxModelPayload.ID, (payload, context) ->
+                JukeboxModel.setPlayerCustom(context.player().getUUID(), payload.custom() != 0));
 
         PayloadTypeRegistry.serverboundPlay().register(BoomboxActionPayload.ID, BoomboxActionPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(BoomboxStateRequestPayload.ID, BoomboxStateRequestPayload.CODEC);

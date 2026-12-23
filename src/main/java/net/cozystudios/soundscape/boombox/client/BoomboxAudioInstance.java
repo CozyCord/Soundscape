@@ -29,6 +29,9 @@ public class BoomboxAudioInstance {
     private final ByteBuffer frameBuffer;
     private final List<AudioTrack> playlist;
 
+    private static int soundEngineStarts = 0;
+
+    private int sourceEngineStart = 0;
     private int alSource = -1;
     private int[] alBuffers;
     private int pendingBufferIndex = 0;
@@ -85,7 +88,24 @@ public class BoomboxAudioInstance {
         });
     }
 
+    public static void onSoundEngineStarted() {
+        soundEngineStarts++;
+    }
+
+    private void discardStaleSource() {
+        if (sourceEngineStart == soundEngineStarts) return;
+        alSource = -1;
+        alBuffers = null;
+    }
+
+    private void restoreSource() {
+        if (destroyed || sourceEngineStart == soundEngineStarts) return;
+        discardStaleSource();
+        initialize();
+    }
+
     public void initialize() {
+        sourceEngineStart = soundEngineStarts;
         try {
             org.lwjgl.openal.AL.getCapabilities();
         } catch (IllegalStateException noCaps) {
@@ -146,6 +166,7 @@ public class BoomboxAudioInstance {
     }
 
     public void pause() {
+        restoreSource();
         if (destroyed || alSource == -1) return;
         audioPlayer.setPaused(true);
         AL10.alSourcePause(alSource);
@@ -153,6 +174,7 @@ public class BoomboxAudioInstance {
     }
 
     public void resume() {
+        restoreSource();
         if (destroyed || alSource == -1) return;
         audioPlayer.setPaused(false);
         paused = false;
@@ -167,6 +189,7 @@ public class BoomboxAudioInstance {
     }
 
     public void seekTo(long positionMs) {
+        restoreSource();
         if (destroyed) return;
         AudioTrack track = audioPlayer.getPlayingTrack();
         if (track != null) {
@@ -184,6 +207,7 @@ public class BoomboxAudioInstance {
     }
 
     public void updatePositionAndGain(Vec3 playerPos, BlockPos boomboxPos, double distance, float maxRange) {
+        restoreSource();
         if (alSource == -1) return;
 
         float x = (float) (boomboxPos.getX() + 0.5);
@@ -206,6 +230,7 @@ public class BoomboxAudioInstance {
     }
 
     public void tick() {
+        restoreSource();
         if (destroyed || alSource == -1 || paused) return;
 
         if (needsRestart) {
@@ -302,6 +327,7 @@ public class BoomboxAudioInstance {
     public void destroy() {
         if (destroyed) return;
         destroyed = true;
+        discardStaleSource();
 
         audioPlayer.stopTrack();
         audioPlayer.destroy();
@@ -320,6 +346,10 @@ public class BoomboxAudioInstance {
             AL10.alDeleteBuffers(alBuffers);
             alBuffers = null;
         }
+    }
+
+    public boolean isFinished() {
+        return !destroyed && !needsRestart && audioPlayer.getPlayingTrack() == null;
     }
 
     public boolean isDestroyed() {

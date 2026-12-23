@@ -17,6 +17,8 @@
   ],
   "client": [
     "client.AmendmentsResourceGenMixin",
+    "client.JukeboxModelResourceMixin",
+    "client.JukeboxNoteParticleMixin",
     "client.ChannelAccessor",
     "client.LevelEventHandlerMixin",
     "client.SoundEngineAccessor",
