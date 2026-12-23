@@ -22,6 +22,8 @@
     "client.WorldEventHandlerMixin",
     "client.AmendmentsJukeboxRendererMixin",
     "client.AmendmentsResourceGenMixin",
+    "client.JukeboxModelResourceMixin",
+    "client.JukeboxNoteParticleMixin",
     "client.SoundCategoryAccessor",
     "client.SoundManagerAccessor",
     "client.SoundSystemAccessor",

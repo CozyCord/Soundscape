@@ -26,6 +26,7 @@ import com.mojang.serialization.MapCodec;
 //?}
 import net.minecraft.item.ItemPlacementContext;
 import net.minecraft.state.StateManager;
+import net.minecraft.state.property.BooleanProperty;
 //? if <1.21.2 {
 import net.minecraft.state.property.DirectionProperty;
 //?} else {
@@ -39,6 +40,10 @@ import net.minecraft.util.BlockRotation;
 /*import net.minecraft.util.Hand;
 *///?}
 
+//? if >=1.21.2 {
+/*import net.minecraft.world.block.WireOrientation;
+*///?}
+
 import org.jetbrains.annotations.Nullable;
 
 public class BoomboxBlock extends BlockWithEntity {
@@ -48,6 +53,8 @@ public class BoomboxBlock extends BlockWithEntity {
     //?} else {
     /*public static final EnumProperty<Direction> FACING = Properties.HORIZONTAL_FACING;
     *///?}
+
+    public static final BooleanProperty POWERED = Properties.POWERED;
 
     private static final VoxelShape SHAPE_NS = VoxelShapes.union(
             Block.createCuboidShape(-6, 0, 0, 22, 15, 16),
@@ -69,17 +76,19 @@ public class BoomboxBlock extends BlockWithEntity {
 
     public BoomboxBlock(Settings settings) {
         super(settings);
-        setDefaultState(getStateManager().getDefaultState().with(FACING, Direction.NORTH));
+        setDefaultState(getStateManager().getDefaultState().with(FACING, Direction.NORTH).with(POWERED, false));
     }
 
     @Override
     public BlockState getPlacementState(ItemPlacementContext ctx) {
-        return getDefaultState().with(FACING, ctx.getHorizontalPlayerFacing());
+        return getDefaultState()
+                .with(FACING, ctx.getHorizontalPlayerFacing())
+                .with(POWERED, ctx.getWorld().isReceivingRedstonePower(ctx.getBlockPos()));
     }
 
     @Override
     protected void appendProperties(StateManager.Builder<Block, BlockState> builder) {
-        builder.add(FACING);
+        builder.add(FACING, POWERED);
     }
 
     @Override
@@ -90,6 +99,26 @@ public class BoomboxBlock extends BlockWithEntity {
     @Override
     public BlockState mirror(BlockState state, BlockMirror mirror) {
         return state.rotate(mirror.getRotation(state.get(FACING)));
+    }
+
+    //? if >=1.21.2 {
+    /*@Override
+    protected void neighborUpdate(BlockState state, World world, BlockPos pos, Block sourceBlock,
+                                  @Nullable WireOrientation wireOrientation, boolean notify) {
+    *///?} else {
+    @Override
+    public void neighborUpdate(BlockState state, World world, BlockPos pos, Block sourceBlock,
+                               BlockPos sourcePos, boolean notify) {
+    //?}
+        if (world.isClient()) return;
+
+        boolean powered = world.isReceivingRedstonePower(pos);
+        if (powered == state.get(POWERED)) return;
+
+        world.setBlockState(pos, state.with(POWERED, powered), Block.NOTIFY_LISTENERS);
+        if (world.getBlockEntity(pos) instanceof BoomboxBlockEntity boombox) {
+            boombox.setRedstonePowered(powered);
+        }
     }
 
     @Nullable

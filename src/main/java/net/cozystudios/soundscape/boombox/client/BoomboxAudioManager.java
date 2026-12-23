@@ -175,7 +175,13 @@ public class BoomboxAudioManager {
         boomboxRanges.remove(pos);
     }
 
+    public boolean isFinished(BlockPos pos) {
+        BoomboxAudioInstance instance = activeBoomboxes.get(pos);
+        return instance != null && instance.isFinished();
+    }
+
     public void pause(BlockPos pos) {
+        loadingPositions.remove(pos);
         BoomboxAudioInstance instance = activeBoomboxes.get(pos);
         if (instance != null && !instance.isPaused()) {
             instance.pause();

@@ -1,5 +1,6 @@
 package net.cozystudios.soundscape.mixin.client;
 
+import net.cozystudios.soundscape.boombox.client.BoomboxAudioInstance;
 import net.minecraft.client.sound.SoundEngine;
 import org.lwjgl.openal.AL;
 import org.lwjgl.openal.ALCapabilities;
@@ -13,6 +14,7 @@ public class SoundEnginePublishCapsMixin {
 
     @Inject(method = "init", at = @At("TAIL"))
     private void soundscape$publishCapsProcessWide(CallbackInfo ci) {
+        BoomboxAudioInstance.onSoundEngineStarted();
         try {
             ALCapabilities caps = AL.getCapabilities();
             if (caps != null) {

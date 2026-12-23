@@ -1,6 +1,7 @@
 package net.cozystudios.soundscape;
 
 import net.cozystudios.soundscape.boombox.client.BoomboxAudioManager;
+import net.cozystudios.soundscape.jukebox.JukeboxModelClient;
 import net.cozystudios.soundscape.network.SoundscapeClientNetworking;
 import net.cozystudios.soundscape.registry.SoundscapeBlocks;
 import net.cozystudios.soundscape.registry.SoundscapeScreenHandlers;
@@ -29,6 +30,7 @@ public class SoundscapeClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         net.cozystudios.soundscape.config.ModConfig.register();
+        JukeboxModelClient.register();
         BoomboxSoundCategory.register();
         net.cozystudios.soundscape.compat.AmendmentsCompat.tryDisableJukeboxAssets();
         SoundscapeClientNetworking.registerClient();
@@ -42,6 +44,7 @@ public class SoundscapeClient implements ClientModInitializer {
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             JukeboxSoundManager.tick();
+            JukeboxModelClient.tick(client);
 
             if (client.player != null) {
                 BoomboxAudioManager.getInstance().tick(client.player);
@@ -58,10 +61,12 @@ public class SoundscapeClient implements ClientModInitializer {
 
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             resumeCheckCountdown.set(RESUME_CHECK_DELAY_TICKS);
+            JukeboxModelClient.onJoin(client);
         });
 
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             JukeboxSoundManager.stopAll();
+            JukeboxModelClient.onDisconnect();
             BoomboxAudioManager.getInstance().stopAll();
             resumeCheckCountdown.set(-1);
         });

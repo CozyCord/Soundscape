@@ -1,5 +1,6 @@
 package net.cozystudios.soundscape.mixin;
 
+import net.cozystudios.soundscape.jukebox.JukeboxModel;
 import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
@@ -31,6 +32,10 @@ public class JukeboxBlockOverrideMixin {
     private void soundscape$jukeboxOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context, CallbackInfoReturnable<VoxelShape> cir) {
         if (!(state.getBlock() instanceof JukeboxBlock)) return;
         if (!state.contains(Properties.HORIZONTAL_FACING)) return;
+        if (!JukeboxModel.isCustom()) {
+            cir.setReturnValue(VoxelShapes.fullCube());
+            return;
+        }
         Direction facing = state.get(Properties.HORIZONTAL_FACING);
         cir.setReturnValue((facing == Direction.EAST || facing == Direction.WEST) ? SOUNDSCAPE$SHAPE_EW : SOUNDSCAPE$SHAPE_NS);
     }
@@ -38,7 +43,7 @@ public class JukeboxBlockOverrideMixin {
     @Inject(method = "getCollisionShape", at = @At("HEAD"), cancellable = true)
     private void soundscape$jukeboxCollisionShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context, CallbackInfoReturnable<VoxelShape> cir) {
         if (state.getBlock() instanceof JukeboxBlock) {
-            cir.setReturnValue(SOUNDSCAPE$COLLISION_SHAPE);
+            cir.setReturnValue(JukeboxModel.usesCustomCollision(context) ? SOUNDSCAPE$COLLISION_SHAPE : VoxelShapes.fullCube());
         }
     }
 

@@ -101,6 +101,19 @@ public class SoundscapeClientNetworking {
         *///?}
     }
 
+    public static boolean sendJukeboxModel(boolean custom) {
+        //? if >=1.20.5 {
+        if (!ClientPlayNetworking.canSend(SoundscapeNetworking.JukeboxModelPayload.ID)) return false;
+        ClientPlayNetworking.send(new SoundscapeNetworking.JukeboxModelPayload(custom ? 1 : 0));
+        //?} else {
+        /*if (!ClientPlayNetworking.canSend(SoundscapeNetworking.JUKEBOX_MODEL_C2S)) return false;
+        PacketByteBuf buf = PacketByteBufs.create();
+        buf.writeBoolean(custom);
+        ClientPlayNetworking.send(SoundscapeNetworking.JUKEBOX_MODEL_C2S, buf);
+        *///?}
+        return true;
+    }
+
     public static void requestShuffleNext(BlockPos pos) {
         //? if >=1.20.5 {
         ClientPlayNetworking.send(new SoundscapeNetworking.JukeboxShuffleNextPayload(pos));
@@ -191,12 +204,15 @@ public class SoundscapeClientNetworking {
         net.cozystudios.soundscape.boombox.client.BoomboxAudioManager mgr =
                 net.cozystudios.soundscape.boombox.client.BoomboxAudioManager.getInstance();
 
-        mgr.setRange(pos, range);
+        net.cozystudios.soundscape.boombox.client.BoomboxAudioManager.CachedState previous = mgr.getCachedState(pos);
+        boolean resuming = previous != null && previous.stateId() == 4;
         mgr.cacheState(pos, url, stateId, volume, loop, errorMessage, range);
 
         switch (stateId) {
-            case 1 -> {
-                if (mgr.isPlaying(pos)) {
+            case 1, net.cozystudios.soundscape.boombox.BoomboxBlockEntity.STATE_REPLAY_IF_FINISHED -> {
+                if (mgr.isFinished(pos) && (resuming || stateId != 1)) {
+                    mgr.play(pos, url, volume, loop);
+                } else if (mgr.isPlaying(pos)) {
                     mgr.resume(pos);
                 } else {
                     mgr.playFromPosition(pos, url, volume, loop, trackPositionMs, trackIndex);
@@ -209,6 +225,7 @@ public class SoundscapeClientNetworking {
             case 12, 13 -> mgr.seek(pos, trackPositionMs);
         }
 
+        mgr.setRange(pos, range);
         mgr.setVolume(pos, volume);
         mgr.setLoop(pos, loop);
 

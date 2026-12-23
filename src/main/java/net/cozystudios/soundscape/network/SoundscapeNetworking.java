@@ -2,6 +2,7 @@ package net.cozystudios.soundscape.network;
 
 import net.cozystudios.soundscape.Soundscape;
 import net.cozystudios.soundscape.SoundscapeId;
+import net.cozystudios.soundscape.jukebox.JukeboxModel;
 import net.cozystudios.soundscape.jukebox.JukeboxSettings;
 import net.cozystudios.soundscape.jukebox.JukeboxSettingsProvider;
 import net.cozystudios.soundscape.jukebox.PlaybackMode;
@@ -14,6 +15,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
+
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 
 //? if >=1.20.5 {
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -166,6 +169,19 @@ public class SoundscapeNetworking {
         }
     }
 
+    public record JukeboxModelPayload(int custom) implements CustomPayload {
+        public static final Id<JukeboxModelPayload> ID = new Id<>(SoundscapeId.of("jukebox_model"));
+        public static final PacketCodec<RegistryByteBuf, JukeboxModelPayload> CODEC = PacketCodec.tuple(
+                PacketCodecs.INTEGER, JukeboxModelPayload::custom,
+                JukeboxModelPayload::new
+        );
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
     public record BoomboxActionPayload(BlockPos pos, int action, String url, float volume, long positionMs) implements CustomPayload {
         public static final Id<BoomboxActionPayload> ID = new Id<>(SoundscapeId.of("boombox_action"));
         public static final PacketCodec<RegistryByteBuf, BoomboxActionPayload> CODEC = PacketCodec.of(
@@ -250,12 +266,15 @@ public class SoundscapeNetworking {
     public static final Identifier JUKEBOX_SETTINGS_REQUEST_C2S = SoundscapeId.of("jukebox_settings_request");
     public static final Identifier JUKEBOX_SHUFFLE_NEXT_C2S = SoundscapeId.of("jukebox_shuffle_next");
     public static final Identifier JUKEBOX_PARTICLES_C2S = SoundscapeId.of("jukebox_particles");
+    public static final Identifier JUKEBOX_MODEL_C2S = SoundscapeId.of("jukebox_model");
     public static final Identifier BOOMBOX_ACTION_C2S = SoundscapeId.of("boombox_action");
     public static final Identifier BOOMBOX_STATE_REQUEST_C2S = SoundscapeId.of("boombox_state_request");
     public static final Identifier BOOMBOX_STATE_SYNC_S2C = SoundscapeId.of("boombox_state_sync");
     *///?}
 
     public static void registerServer() {
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> JukeboxModel.clearPlayer(handler.player.getUuid()));
+
         //? if >=1.20.5 {
         PayloadTypeRegistry.playC2S().register(JukeboxSettingsPayload.ID, JukeboxSettingsPayload.CODEC);
         PayloadTypeRegistry.playC2S().register(JukeboxPlaybackPayload.ID, JukeboxPlaybackPayload.CODEC);
@@ -313,6 +332,10 @@ public class SoundscapeNetworking {
             });
         });
 
+        PayloadTypeRegistry.playC2S().register(JukeboxModelPayload.ID, JukeboxModelPayload.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(JukeboxModelPayload.ID, (payload, context) ->
+                JukeboxModel.setPlayerCustom(context.player().getUuid(), payload.custom() != 0));
+
         PayloadTypeRegistry.playC2S().register(BoomboxActionPayload.ID, BoomboxActionPayload.CODEC);
         PayloadTypeRegistry.playC2S().register(BoomboxStateRequestPayload.ID, BoomboxStateRequestPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(BoomboxStateSyncPayload.ID, BoomboxStateSyncPayload.CODEC);
@@ -369,6 +392,9 @@ public class SoundscapeNetworking {
             boolean showParticles = buf.readBoolean();
             server.execute(() -> handleParticles(server, player, pos, showParticles));
         });
+
+        ServerPlayNetworking.registerGlobalReceiver(JUKEBOX_MODEL_C2S, (server, player, handler, buf, responseSender) ->
+                JukeboxModel.setPlayerCustom(player.getUuid(), buf.readBoolean()));
 
         ServerPlayNetworking.registerGlobalReceiver(BOOMBOX_ACTION_C2S, (server, player, handler, buf, responseSender) -> {
             BlockPos pos = buf.readBlockPos();
